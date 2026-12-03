@@ -510,7 +510,13 @@ class CRM_Volunteer_BAO_Project extends CRM_Volunteer_DAO_Project {
       if (!CRM_Utils_Type::validate($relType, 'Integer', FALSE)) {
         $relType = $relTypes[$relType];
       }
-      $contactIds = implode(',', (array) $contactIds);
+      // Cast contact ids — project_contacts from APIv3 was implode'd raw (SQLi).
+      $contactIds = array_values(array_filter(array_map('intval', is_array($contactIds) ? $contactIds : explode(',', (string) $contactIds))));
+      if ($contactIds === []) {
+        continue;
+      }
+      $relType = (int) $relType;
+      $contactIds = implode(',', $contactIds);
 
       $onClauses[] = "(vpc.contact_id IN ($contactIds) AND vpc.relationship_type_id = $relType)";
     }
